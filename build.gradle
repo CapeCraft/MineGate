@@ -1,0 +1,32 @@
+plugins {
+    id 'java'
+    id("io.freefair.lombok") version "9.1.0"
+    id("xyz.jpenilla.run-velocity") version "3.0.2"
+}
+
+group = 'net.capecraft'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'papermc'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
+}
+
+dependencies {
+    compileOnly 'com.velocitypowered:velocity-api:3.4.0-SNAPSHOT'
+    annotationProcessor 'com.velocitypowered:velocity-api:3.4.0-SNAPSHOT'
+}
+
+tasks {
+    runVelocity {
+        velocityVersion("3.4.0-SNAPSHOT")
+        jvmArgs("-Dmojang.sessionserver=http://localhost:3000/mojang/minehut")
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
