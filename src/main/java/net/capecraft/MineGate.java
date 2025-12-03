@@ -7,6 +7,7 @@ import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
+import net.capecraft.config.ConfigLoader;
 import net.capecraft.config.MineGateConfig;
 import net.capecraft.server.WebServer;
 import org.slf4j.Logger;
@@ -19,13 +20,14 @@ public class MineGate {
     public static ProxyServer server;
     public static Logger logger;
     private final WebServer webServer;
+    public static MineGateConfig config;
 
     @Inject
     public MineGate(ProxyServer server, Logger logger, @DataDirectory Path dataDirectory) {
         MineGate.server = server;
         MineGate.logger = logger;
 
-        MineGateConfig.loadConfig(dataDirectory);
+        config = ConfigLoader.loadConfig(dataDirectory);
 
         webServer = new WebServer();
     }
@@ -40,8 +42,12 @@ public class MineGate {
         webServer.stop();
     }
 
+    /**
+     * A simple debug method so I dont need to do this check each time
+     * @param msg The message to output
+     */
     public static void debug(String msg) {
-        if(MineGateConfig.config.debug) {
+        if(MineGate.config.debug) {
             MineGate.logger.info(msg);
         }
     }

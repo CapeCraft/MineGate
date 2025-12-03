@@ -14,15 +14,14 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.HashMap;
 
 public class WebServer {
 
     private final HttpServer SERVER;
-    private static final String PATH_SUFFIX = "/session/minecraft/hasJoined";
 
     public WebServer() {
-        InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), MineGateConfig.config.port);
+        InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), MineGate.config.port);
 
         try {
             SERVER = HttpServer.create(address, 0);
@@ -61,7 +60,6 @@ public class WebServer {
      */
     private void requestHandler(HttpExchange exchange) throws IOException {
         URI requestUri = exchange.getRequestURI();
-        String path = requestUri.getPath();
         HashMap<String, String> params = fromParams(requestUri.getQuery());
 
         // Only handle paths that end with the expected suffix
@@ -71,27 +69,25 @@ public class WebServer {
             return;
         }
 
-        // Extract auth services from path
-        List<String> authServices = extractAuthServices(path);
-
+        String authResponse = null;
         String query = requestUri.getRawQuery(); // may be null
 
-        String authResponse = null;
-        for (String authService : authServices) {
+        // Loop through all services in order
+        for(MineGateConfig.AuthUrls authService : MineGate.config.auth_urls) {
             MineGate.debug("Trying " + authService + "...");
 
-            String authUrl = MineGateConfig.config.auth_urls.get(authService);
+            String authUrl = authService.url();
             if (authUrl == null || authUrl.isEmpty()) {
-                MineGate.debug("Couldn't find " + authService + " in config");
+                MineGate.debug("Couldn't find valid URL for: " + authService.name());
                 continue; // unknown service, skip
             }
 
             authResponse = fetchAuthResponse(authUrl, query);
             if (authResponse != null) {
-                if(MineGateConfig.config.logConnections) {
-                    MineGate.logger.info(params.get("username") + " has authenticated with " + authService);
+                if(MineGate.config.logConnections) {
+                    MineGate.logger.info(params.get("username") + " has authenticated with " + authService.name());
                 } else {
-                    MineGate.debug("Failed authentication with " + authService);
+                    MineGate.debug("Failed authentication with " + authService.name());
                 }
                 break; // first success wins
             }
@@ -99,7 +95,7 @@ public class WebServer {
 
         if (authResponse == null) {
             // No auth service succeeded
-            if(MineGateConfig.config.logConnections) {
+            if(MineGate.config.logConnections) {
                 MineGate.logger.info(params.get("username") + " has failed all auth services.");
             }
             exchange.sendResponseHeaders(204, -1); // No Content
@@ -113,29 +109,6 @@ public class WebServer {
         try (OutputStream os = exchange.getResponseBody()) {
             os.write(bytes);
         }
-    }
-
-    /**
-     * Extract the request auth services and order eg;
-     * localhost:3000/mojang/minehut
-     * Will first check with Mojang then Minehut
-     * @param path The auth service path
-     * @return
-     */
-    private List<String> extractAuthServices(String path) {
-        // Remove leading slash
-        String trimmed = path.startsWith("/") ? path.substring(1) : path;
-
-        // Remove the /session/minecraft/hasJoined suffix
-        if (trimmed.endsWith(PATH_SUFFIX.substring(1))) { // suffix without leading '/'
-            trimmed = trimmed.substring(0, trimmed.length() - PATH_SUFFIX.substring(1).length());
-        }
-
-        if (trimmed.isEmpty()) {
-            return List.of();
-        }
-
-        return Arrays.asList(trimmed.split("/"));
     }
 
     /**
@@ -153,8 +126,8 @@ public class WebServer {
                     .toURL()
                     .openConnection();
 
-            connection.setConnectTimeout(MineGateConfig.config.timeout);
-            connection.setReadTimeout(MineGateConfig.config.timeout);
+            connection.setConnectTimeout(MineGate.config.timeout);
+            connection.setReadTimeout(MineGate.config.timeout);
             connection.setRequestProperty(
                     "User-Agent",
                     MineGate.server.getVersion().getName() + "/" + MineGate.server.getVersion().getVersion()

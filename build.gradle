@@ -23,7 +23,7 @@ dependencies {
 tasks {
     runVelocity {
         velocityVersion("3.4.0-SNAPSHOT")
-        jvmArgs("-Dmojang.sessionserver=http://localhost:3000/mojang/minehut")
+        jvmArgs("-Dmojang.sessionserver=http://localhost:3000")
     }
 }
 
